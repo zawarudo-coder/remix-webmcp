@@ -1,0 +1,15 @@
+{
+  "name": "webmcp-treasury",
+  "version": "1.0.0",
+  "description": "Web app statique pour le **OpenAI WebMCP Challenge**. Un \"CFO autonome\" pour PME ouest-africaines : dashboard trésorerie (cash, burn, runway, risk score, forecast SVG) qui expose sa propre UI comme **outils + ressources WebMCP** — un agent hôte peut piloter et re-designer l'interface en live.",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "playwright": "^1.62.1"
+  }
+}
