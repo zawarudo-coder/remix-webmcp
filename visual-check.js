@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push('PAGEERR: ' + e.message));
-  await page.goto('http://localhost:8765/remix.html', { waitUntil: 'networkidle' });
+  await page.goto('http://localhost:8765/', { waitUntil: 'networkidle' });
   await page.waitForTimeout(500);
   await page.click('#agent-btn');
   await page.waitForTimeout(700);

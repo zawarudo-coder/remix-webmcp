@@ -1,62 +1,456 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TreasuryOps — Autonomous CFO for SMEs</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Remix — Fridge → Feast, composed by you and your agent</title>
+<meta name="description" content="Remix is a WebMCP app where a human and an agent cook together: list what's in your fridge and an agent composes, re-themes and re-arranges a live recipe board — through tools it discovers on the page." />
+<meta property="og:title" content="Remix — Fridge → Feast" />
+<meta property="og:description" content="A WebMCP app for humans and agents to compose recipe boards together. Tools registered via document.modelContext." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e2532b'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='36' font-weight='700' fill='%23fff' text-anchor='middle'%3ER%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --paper:#faf6f0; --surface:#ffffff; --ink:#2b2520; --muted:#8a7f74;
+  --border:rgba(43,37,32,.12); --accent:#e2532b; --accent-ink:#fff;
+  --herb:#5b8c3e; --shadow:rgba(43,37,32,.05) 0 1px 2px, rgba(43,37,32,.06) 0 8px 24px;
+  --r:14px; --r-sm:8px;
+  --font-display:'Fraunces',Georgia,serif; --font-body:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:20px}
+.brand h1{font-family:var(--font-display);font-size:22px;margin:0;letter-spacing:-.4px}
+.brand p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.btn{font-family:var(--font-body);font-weight:600;font-size:13px;border-radius:var(--r-sm);padding:9px 15px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;transition:transform .06s,background .15s}
+.btn:active{transform:translateY(1px)}
+.btn-accent{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn-accent:hover{background:#c8451f}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;color:var(--muted)}
+.pill.live{color:var(--herb);border-color:var(--herb)}
+.pill.demo{color:#a06a12;border-color:#a06a12}
+
+.compose{max-width:1180px;margin:24px auto 8px;padding:0 28px}
+.compose-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.compose-panel .lead{font-family:var(--font-display);font-size:17px;font-weight:600;margin:0 0 12px}
+.pantry{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:38px}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--paper);border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500}
+.chip.staple{background:#f3efe6;color:var(--muted)}
+.chip button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1;padding:0}
+.pantry-input{flex:1;min-width:180px;border:1px dashed var(--border);background:transparent;border-radius:999px;padding:8px 14px;font-family:var(--font-body);font-size:13px;color:var(--ink);outline:none}
+.pantry-input::placeholder{color:var(--muted)}
+.compose-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.compose-actions .hint{font-size:12px;color:var(--muted);align-self:center}
+
+.canvas{max-width:1180px;margin:14px auto 28px;padding:0 28px}
+.canvas-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.canvas-head h2{font-family:var(--font-display);font-size:20px;margin:0;letter-spacing:-.3px}
+.sortrow{display:flex;gap:6px}
+.sortbtn{font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:5px 12px;cursor:pointer;color:var(--muted)}
+.sortbtn.on{color:var(--ink);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;transition:transform .12s,box-shadow .12s}
+.card:hover{transform:translateY(-2px)}
+.card .chef{font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.6px}
+.card.agent .chef{color:var(--herb)}
+.card h3{font-family:var(--font-display);font-size:19px;margin:0;letter-spacing:-.3px;line-height:1.15}
+.meta{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.meta b{color:var(--ink);font-weight:600}
+.uses{display:flex;flex-wrap:wrap;gap:5px}
+.utag{font-size:11px;background:var(--paper);border:1px solid var(--border);border-radius:999px;padding:3px 9px;color:var(--muted)}
+.utag.miss{color:#b3261e;border-color:rgba(179,38,30,.25);background:#fdf1ef}
+.steps{font-size:13px;line-height:1.5;color:var(--ink);margin:0}
+.empty{padding:34px 10px;text-align:center;color:var(--muted);font-size:14px;grid-column:1/-1}
+.console-wrap{max-width:1180px;margin:0 auto 36px;padding:0 28px}
+.console{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;background:#1c1814;color:#cdbfae;border:1px solid var(--border);border-radius:var(--r);padding:12px;height:150px;overflow:auto;white-space:pre-wrap}
+.console .t{color:#7fd17a}.console .e{color:#ef8a6a}
+.console-hint{font-size:11px;color:var(--muted);margin:8px 0 0}
+footer{border-top:1px solid var(--border);padding:14px 28px;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);flex-wrap:wrap;gap:6px}
+@media(max-width:640px){.topbar,.compose,.canvas,.console-wrap{padding-left:16px;padding-right:16px}}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo">◈</span>
-      <div>
-        <h1>TreasuryOps</h1>
-        <p class="subtitle">Autonomous CFO for West-African SMEs · WebMCP</p>
-      </div>
+<header class="topbar">
+  <div class="brand"><div class="mark">R</div><div><h1>Remix</h1><p>Fridge → Feast, composed with your agent</p></div></div>
+  <div class="topbar-right">
+    <span id="mcp-pill" class="pill">WebMCP · …</span>
+    <button id="agent-btn" class="btn btn-accent" title="Runs the same tool calls a host agent would make">▶ Ask the agent</button>
+  </div>
+</header>
+
+<section class="compose">
+  <div class="compose-panel">
+    <p class="lead">What's in the fridge?</p>
+    <div class="pantry" id="pantry"></div>
+    <input id="pantry-input" class="pantry-input" placeholder="Type an ingredient (try “tomatoes”, “soy sauce”, “basil”…), press Enter" autocomplete="off" />
+    <div class="compose-actions">
+      <button id="compose-btn" class="btn btn-accent">Compose recipes</button>
+      <button id="reset-btn" class="btn">Reset pantry</button>
+      <span class="hint" id="match-hint"></span>
     </div>
-    <div class="topbar-right">
-      <span id="company-name" class="badge">—</span>
-      <button id="agent-demo" class="btn btn-accent" data-hermes-send="Run the agent demo on the treasury dashboard">▶ Run Agent Demo</button>
-      <button id="reset-btn" class="btn btn-ghost">↺ Reset</button>
+  </div>
+</section>
+
+<section class="canvas">
+  <div class="canvas-head">
+    <h2 id="board-title">Recipe board</h2>
+    <div class="sortrow">
+      <button class="sortbtn on" data-sort="match">Best match</button>
+      <button class="sortbtn" data-sort="time">Quickest</button>
+      <button class="sortbtn" data-sort="diff">Easiest</button>
     </div>
-  </header>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
 
-  <main id="layout" class="layout-grid">
-    <section class="kpis" id="kpis"></section>
+<section class="console-wrap">
+  <div class="console" id="console"></div>
+  <p class="console-hint" id="console-hint"></p>
+</section>
 
-    <section class="card risk-card">
-      <div class="card-head"><h2>Treasury Health</h2><span id="risk-badge" class="badge">—</span></div>
-      <div id="risk-body" class="risk-body"></div>
-    </section>
+<footer>
+  <span id="tool-count">tools: 0</span>
+  <span id="mode-line">WebMCP: initializing…</span>
+</footer>
 
-    <section class="card forecast-card">
-      <div class="card-head">
-        <h2>Cash Forecast</h2>
-        <span class="muted" id="forecast-range">—</span>
-      </div>
-      <div id="forecast" class="forecast"></div>
-    </section>
+<script>
+(() => {
+  'use strict';
 
-    <section class="card txn-card">
-      <div class="card-head"><h2>Recent Activity</h2><span class="muted" id="txn-count">—</span></div>
-      <div id="transactions" class="txn-list"></div>
-    </section>
+  // ---------------------------------------------------------------- data
+  const RECIPE_DB = [
+    { title:'Tomato & Egg Skillet', time:15, diff:1, needs:['tomato','egg','onion'], steps:'Soften diced onion, add chopped tomato, crack eggs on top, cover until set. Finish with herb.' },
+    { title:'Cacio e Pepe', time:18, diff:2, needs:['pasta','cheese'], steps:'Boil pasta. Toast cracked pepper in a pan, toss pasta with starchy water and pecorino off-heat until creamy.' },
+    { title:'Chicken Stir-fry', time:25, diff:2, needs:['chicken','pepper','onion','soy'], steps:'Sear chicken strips, push aside, stir-fry pepper and onion, glaze with soy. Serve over rice.' },
+    { title:'Caprese Toast', time:10, diff:1, needs:['tomato','cheese','bread'], steps:'Toast bread, layer tomato and cheese, drizzle oil, pinch of salt. That is lunch.' },
+    { title:'Veggie Frittata', time:22, diff:2, needs:['egg','pepper','cheese','onion'], steps:'Whisk eggs with cheese, fold in sautéed veg, bake 15 min at 190°C.' },
+    { title:'Spicy Noodle Bowl', time:20, diff:2, needs:['noodles','egg','soy','pepper'], steps:'Cook noodles, soft-boil an egg, build broth with soy and chili, assemble.' },
+    { title:'Herb Omelette', time:8, diff:1, needs:['egg','herb'], steps:'Beat eggs, pour into a buttered pan, scatter herb, fold at 60 seconds.' },
+    { title:'Roast Veg Medley', time:35, diff:1, needs:['pepper','onion','tomato'], steps:'Toss veg in oil and salt, roast at 200°C for 30 min, splash of vinegar to finish.' },
+    { title:'Shakshuka', time:28, diff:2, needs:['egg','tomato','pepper','onion','garlic'], steps:'Simmer a spiced tomato-pepper sauce, nest eggs in it, bake until the whites are set.' },
+    { title:'Garlic Butter Noodles', time:12, diff:1, needs:['noodles','garlic','butter'], steps:'Cook noodles, toss with melted butter and garlic, season. Done in one pan.' },
+    { title:'Egg Fried Rice', time:15, diff:2, needs:['rice','egg','soy','onion'], steps:'High heat: scramble egg, toss day-old rice and onion, glaze with soy.' },
+    { title:'Pan con Tomate', time:8, diff:1, needs:['bread','tomato','garlic'], steps:'Rub toast with garlic, crush tomato on top, olive oil and salt.' },
+    { title:'Pasta al Pomodoro', time:25, diff:2, needs:['pasta','tomato','garlic','herb'], steps:'Slow tomato-garlic sauce, toss with pasta, finish with fresh herb.' },
+    { title:'Tomato Herb Chicken', time:30, diff:2, needs:['chicken','tomato','herb','garlic','onion'], steps:'Sear chicken, braise in a tomato-herb sauce with onion and garlic until tender.' }
+  ];
+  // Pantry staples are assumed always on hand — they never block a match.
+  const STAPLES = new Set(['oil','salt','sugar','water','butter','vinegar']);
+  // Aliases normalise messy human/agent input to canonical ingredient ids.
+  const ALIASES = {
+    tomato:['tomatoes','tomate','tomates','cherry tomato','cherry tomatoes'],
+    egg:['eggs','œuf','œufs','oeuf','oeufs'],
+    onion:['onions','red onion','red onions','oignon','oignons','spring onion','spring onions'],
+    pasta:['spaghetti','penne','macaroni','fusilli','tagliatelle'],
+    cheese:['cheddar','mozzarella','pecorino','parmesan','feta','parmigiano','grated cheese'],
+    chicken:['chicken breast','chicken thighs','poulet','chicken fillet'],
+    pepper:['bell pepper','bell peppers','peppers','poivron','poivrons','capsicum','red pepper','green pepper'],
+    soy:['soy sauce','soja','sauce soja','tamari','soya sauce'],
+    noodles:['noodle','ramen','udon','instant noodles','egg noodles'],
+    herb:['herbs','basil','basilic','parsley','persil','cilantro','coriander','chives','thyme','rosemary','mint'],
+    bread:['baguette','toast','toast bread','pain','sourdough','ciabatta','bun','buns'],
+    garlic:['garlic clove','garlic cloves','ail','garlic powder'],
+    rice:['riz','cooked rice','jasmine rice','basmati rice']
+  };
+  const CANON = {};
+  for (const [canon, list] of Object.entries(ALIASES)) for (const a of list) CANON[a] = canon;
 
-    <aside class="card console-card">
-      <div class="card-head"><h2>Agent Console</h2><span class="badge badge-live">live</span></div>
-      <div id="console" class="console"></div>
-      <p class="console-hint">Tools fire via <code>document.modelContext</code> — drive this UI from any WebMCP host.</p>
-    </aside>
-  </main>
+  const normalize = (raw) => {
+    let s = String(raw || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!s) return '';
+    if (CANON[s]) return CANON[s];
+    // "fresh basil", "2 eggs", "half an onion" -> keep it simple: drop leading quantifiers
+    s = s.replace(/^(a |an |the |some |fresh |dried |half |1 |2 |3 |4 |two |three )+/,'');
+    if (CANON[s]) return CANON[s];
+    if (s.endsWith('s') && s.length > 3) { const t = s.slice(0,-1); if (CANON[t]) return CANON[t]; return t; }
+    return s;
+  };
 
-  <footer class="footer">
-    <span id="mcp-status" class="muted">WebMCP: initializing…</span>
-    <span class="muted">Tools: <b id="tool-count">0</b> · Resources: <b id="res-count">0</b></span>
-  </footer>
+  // ---------------------------------------------------------------- state
+  const SEED_PANTRY = ['egg','tomato','onion','cheese','pasta'];
+  let pantry = [...SEED_PANTRY];          // canonical ingredient ids
+  let agentCards = [];                    // cards added by an agent (add_recipe)
+  let sortBy = 'match';
+  let palette = 'warm';
 
-  <script src="app.js"></script>
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const log = (m,k='') => { const c = $('#console'); const d = document.createElement('div'); if (k) d.className = k; const ts = new Date().toLocaleTimeString('en-GB',{hour12:false}); d.textContent = `[${ts}] ${m}`; c.appendChild(d); c.scrollTop = c.scrollHeight; };
+  const pantryHas = (need) => pantry.includes(need) || STAPLES.has(need);
+
+  function matchScore(r) {
+    if (!r || !Array.isArray(r.needs) || !r.needs.length) return 0;
+    const hits = r.needs.filter(pantryHas).length;
+    return hits / r.needs.length;
+  }
+  function pantryMatches() { return RECIPE_DB.map(r => ({ ...r, score: matchScore(r) })).filter(r => r.score > 0); }
+
+  function renderPantry() {
+    const el = $('#pantry'); el.innerHTML = '';
+    pantry.forEach((p, i) => {
+      const c = document.createElement('span'); c.className = 'chip' + (STAPLES.has(p) ? ' staple' : '');
+      c.innerHTML = `${esc(p)}<button aria-label="remove ${esc(p)}">×</button>`;
+      c.querySelector('button').onclick = () => { pantry.splice(i, 1); renderPantry(); refresh(); };
+      el.appendChild(c);
+    });
+    const miss = RECIPE_DB.flatMap(r => r.needs).filter(n => !pantryHas(n));
+    $('#match-hint').textContent = pantry.length
+      ? `${pantryMatches().length} of ${RECIPE_DB.length} recipes match · staples (oil, salt…) always count`
+      : 'Add an ingredient — recipes match instantly';
+  }
+
+  function sortList(list) {
+    if (sortBy === 'time') return [...list].sort((a, b) => (a.time || 0) - (b.time || 0));
+    if (sortBy === 'diff') return [...list].sort((a, b) => (a.diff ?? 2) - (b.diff ?? 2));
+    return [...list].sort((a, b) => (b.score || 0) - (a.score || 0));
+  }
+
+  function renderBoard() {
+    const matches = pantryMatches().map(r => ({ ...r, chef: 'pantry' }));
+    const cards = sortList([...matches, ...agentCards]);
+    const agentN = agentCards.length;
+    $('#board-title').textContent = agentN
+      ? `Recipe board · ${cards.length} cards (${agentN} from the agent)`
+      : `Recipe board · ${cards.length} from your pantry`;
+    $('#grid').innerHTML = cards.length
+      ? cards.map(r => `
+        <article class="card${r.chef === 'agent' ? ' agent' : ''}">
+          <span class="chef">${r.chef === 'agent' ? 'agent pick' : 'pantry'}</span>
+          <h3>${esc(r.title)}</h3>
+          <div class="meta">
+            <span><b>${r.time ?? '—'}</b> min</span>
+            <span>easy ${'·'.repeat(Math.min(3, r.diff ?? 1))}${'·'.repeat(Math.max(0, 3 - Math.min(3, r.diff ?? 1)))}</span>
+            <span>${r.chef === 'agent' ? 'agent idea' : Math.min(100, Math.round((r.score || 0) * 100)) + '% match'}</span>
+          </div>
+          <div class="uses">${(r.needs || []).map(n => `<span class="utag${pantryHas(n) ? '' : ' miss'}">${esc(n)}${pantryHas(n) ? '' : ' +'}</span>`).join('')}</div>
+          <p class="steps">${esc(r.steps || '')}</p>
+        </article>`).join('')
+      : '<div class="empty">Nothing matches yet — add ingredients above (pantry staples are always on hand).</div>';
+  }
+
+  function refresh() { renderPantry(); renderBoard(); }
+
+  // ---------------------------------------------------------------- tool implementations
+  const TOOLS = {
+    compose_recipes: {
+      description: 'Compose the recipe board from the current pantry. Optionally add extra ingredients first (they are appended to the pantry). Returns the pantry and how many recipes matched.',
+      inputSchema: { type:'object', properties: { ingredients: { type:'array', items:{ type:'string' }, description:'Optional extra ingredients to add to the pantry, e.g. ["chicken","basil"].' } } },
+      readOnlyHint: false,
+      run: async ({ ingredients } = {}) => {
+        if (Array.isArray(ingredients)) {
+          for (const raw of ingredients) { const id = normalize(raw); if (id && !pantry.includes(id)) pantry.push(id); }
+        }
+        refresh();
+        const m = pantryMatches();
+        log(`tool→compose_recipes (${pantry.length} items → ${m.length} matched)`, 't');
+        return { ok: true, pantry, matched: m.length, total: RECIPE_DB.length, board: [...m, ...agentCards].length };
+      }
+    },
+    add_recipe: {
+      description: 'Add a recipe card the agent composed itself (shown as an “agent pick”). title and steps are required; needs should use canonical ingredients (tomato, egg, onion, pasta, cheese, chicken, pepper, soy, noodles, herb, bread, garlic, rice, oil, butter, salt).',
+      inputSchema: { type:'object', properties: {
+        title: { type:'string', description:'Recipe name.' },
+        steps: { type:'string', description:'Short cooking instructions.' },
+        time: { type:'number', description:'Minutes to make, default 20.' },
+        diff: { type:'number', description:'Difficulty 1 (easy) to 3 (hard), default 2.' },
+        needs: { type:'array', items:{ type:'string' }, description:'Canonical ingredients this recipe uses.' }
+      }, required:['title','steps'] },
+      readOnlyHint: false,
+      run: async (r = {}) => {
+        const title = String(r.title || '').trim();
+        if (!title) return { ok:false, error:'title is required' };
+        const card = {
+          title,
+          steps: String(r.steps || '').trim(),
+          time: Number.isFinite(+r.time) ? Math.max(1, Math.round(+r.time)) : 20,
+          diff: [1,2,3].includes(+r.diff) ? +r.diff : 2,
+          needs: Array.isArray(r.needs) ? r.needs.map(normalize).filter(Boolean) : [],
+          chef: 'agent', score: 1
+        };
+        agentCards = agentCards.filter(c => c.title !== card.title);
+        agentCards.unshift(card);
+        refresh();
+        log(`tool→add_recipe: ${card.title}`, 't');
+        return { ok: true, board: pantryMatches().length + agentCards.length };
+      }
+    },
+    set_palette: {
+      description: 'Re-theme the whole board (accent + herb colours). variant is warm (tomato), cool (blue/teal) or bold (violet).',
+      inputSchema: { type:'object', properties: { variant: { type:'string', enum:['warm','cool','bold'], description:'Theme variant.' } }, required:['variant'] },
+      readOnlyHint: false,
+      run: async ({ variant } = {}) => {
+        const map = { warm:['#e2532b','#5b8c3e'], cool:['#2b6ce2','#3aa6a0'], bold:['#7a2be2','#e2532b'] };
+        const [a, h] = map[variant] || map.warm;
+        palette = map[variant] ? variant : 'warm';
+        const st = document.documentElement.style;
+        st.setProperty('--accent', a); st.setProperty('--herb', h);
+        log(`tool→set_palette(${palette})`, 't');
+        return { ok: true, variant: palette };
+      }
+    },
+    arrange: {
+      description: 'Re-order the recipe board by best match, quickest, or easiest.',
+      inputSchema: { type:'object', properties: { by: { type:'string', enum:['match','time','diff'], description:'Sort key: match = best match first, time = quickest, diff = easiest.' } }, required:['by'] },
+      readOnlyHint: false,
+      run: async ({ by } = {}) => {
+        if (!['match','time','diff'].includes(by)) return { ok:false, error:'by must be match|time|diff' };
+        sortBy = by;
+        document.querySelectorAll('.sortbtn').forEach(b => b.classList.toggle('on', b.dataset.sort === by));
+        renderBoard();
+        log(`tool→arrange(${by})`, 't');
+        return { ok: true, sortBy };
+      }
+    },
+    restyle: {
+      description: 'Live-edit one element of this page via CSS selector + style map (keys in kebab-case with underscores instead of dashes, e.g. {"background_color":"#fff"}). A powerful, visible way for the agent to co-design the UI in real time.',
+      inputSchema: { type:'object', properties: {
+        selector: { type:'string', description:'CSS selector of one element, e.g. ".compose-panel" or "#board-title".' },
+        styles: { type:'object', description:'CSS declarations, kebab-case with underscores, e.g. {"border_radius":"24px"}.' }
+      }, required:['selector','styles'] },
+      readOnlyHint: false,
+      run: async ({ selector, styles } = {}) => {
+        if (!selector || typeof styles !== 'object' || styles === null) return { ok:false, error:'selector and styles required' };
+        const el = document.querySelector(selector);
+        if (!el) return { ok:false, error:`no element matches "${selector}"` };
+        for (const [k, v] of Object.entries(styles)) el.style.setProperty(k.replace(/_/g, '-'), String(v));
+        log(`tool→restyle(${selector})`, 't');
+        return { ok: true, selector, applied: Object.keys(styles).length };
+      }
+    },
+    get_board: {
+      description: 'Read-only snapshot of the current board: every recipe card with its match score, plus the active sort and palette. Use this to ground your decisions before composing or editing.',
+      inputSchema: { type:'object', properties: {} },
+      readOnlyHint: true,
+      run: async () => {
+        const cards = sortList([...pantryMatches().map(r => ({ ...r, chef: 'pantry' })), ...agentCards])
+          .map(c => ({ title:c.title, time:c.time, diff:c.diff, needs:c.needs, score:Math.round(Math.min(1, c.score || 0) * 100), chef:c.chef, steps:c.steps }));
+        return { pantry, cards, sortBy, palette };
+      }
+    },
+    get_pantry: {
+      description: 'Read-only list of the current pantry ingredients (canonical ids).',
+      inputSchema: { type:'object', properties: {} },
+      readOnlyHint: true,
+      run: async () => ({ pantry, staples: [...STAPLES], matched: pantryMatches().length })
+    }
+  };
+
+  // ---------------------------------------------------------------- WebMCP surface
+  // Two paths, never mixed:
+  //  1) NATIVE WebMCP (spec): document.modelContext.registerTool({name, description, inputSchema, execute, annotations})
+  //     — present in ChatGPT's in-app browser and Chrome with the origin trial / #enable-webmcp-testing.
+  //     We register only if it is the real browser API; we never clobber it.
+  //  2) LOCAL bridge: window.__mcp exposes the same tools (+2 resources) so a plain
+  //     stdio MCP server (mcp-server.mjs) can drive this page from any MCP host.
+  const registry = [];               // {name, meta, handler} shared tool list
+  for (const [name, def] of Object.entries(TOOLS)) {
+    registry.push({ name, meta: { description: def.description, inputSchema: def.inputSchema }, handler: def.run });
+  }
+
+  let nativeMode = false;
+  async function registerNative() {
+    const mc = document.modelContext;
+    const looksNative = mc && typeof mc === 'object' && typeof mc.registerTool === 'function' &&
+      typeof mc.getTools === 'function' && typeof mc.executeTool === 'function' &&
+      Object.getPrototypeOf(mc) && Object.getPrototypeOf(mc).constructor && Object.getPrototypeOf(mc).constructor.name === 'ModelContext';
+    if (!looksNative) return false;
+    try {
+      for (const t of registry) {
+        await mc.registerTool({
+          name: t.name,
+          description: t.meta.description,
+          inputSchema: t.meta.inputSchema,
+          execute: async (input, opts) => {
+            try {
+              const out = await t.handler(input || {});
+              log(`agent→${t.name} ${JSON.stringify(input || {}).slice(0, 80)}`, 't');
+              return out;
+            } catch (err) {
+              log(`agent→${t.name} error: ${err.message}`, 'e');
+              return { ok: false, error: err.message };
+            }
+          },
+          annotations: { readOnlyHint: TOOLS[t.name].readOnlyHint === true }
+        });
+      }
+      nativeMode = true;
+      return true;
+    } catch (err) {
+      log(`native registerTool failed: ${err.message}`, 'e');
+      return false;
+    }
+  }
+
+  // ---------------------------------------------------------------- interactions
+  $('#pantry-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const raw = e.target.value.trim();
+      const id = normalize(raw);
+      if (raw && id && !pantry.includes(id)) { pantry.push(id); refresh(); }
+      e.target.value = '';
+    }
+  });
+  $('#compose-btn').addEventListener('click', () => TOOLS.compose_recipes.run({}));
+  $('#reset-btn').addEventListener('click', () => {
+    pantry = [...SEED_PANTRY]; agentCards = []; sortBy = 'match'; palette = 'warm';
+    document.documentElement.style.setProperty('--accent', '#e2532b');
+    document.documentElement.style.setProperty('--herb', '#5b8c3e');
+    document.querySelectorAll('.sortbtn').forEach(b => b.classList.toggle('on', b.dataset.sort === 'match'));
+    refresh(); log('reset');
+  });
+  document.querySelectorAll('.sortbtn').forEach(b => b.onclick = () => TOOLS.arrange.run({ by: b.dataset.sort }));
+
+  window.runAgent = async () => {
+    log('AGENT: reading the pantry…', 't');
+    const snap = await TOOLS.get_pantry.run({});
+    await TOOLS.compose_recipes.run({});
+    await TOOLS.add_recipe.run({ title:'Agent Panzanella', time:12, diff:1, needs:['tomato','bread','onion','garlic'], steps:'Tear stale bread, toss with tomato, onion, garlic, oil and vinegar. Rest 5 min so the bread drinks the juice.' });
+    await TOOLS.set_palette.run({ variant:'warm' });
+    await TOOLS.arrange.run({ by:'time' });
+    log(`AGENT: board composed ✓ (${snap.pantry.length} ingredients in pantry)`, 't');
+  };
+  $('#agent-btn').addEventListener('click', () => window.runAgent());
+
+  // ---------------------------------------------------------------- boot
+  refresh();
+  registerNative().then(native => {
+    const n = registry.length;
+    const pill = $('#mcp-pill');
+    if (native) {
+      pill.textContent = `WebMCP · LIVE · ${n} tools`;
+      pill.className = 'pill live';
+      $('#mode-line').textContent = `document.modelContext.registerTool → ${n} tools (native WebMCP)`;
+      log(`Remix ready — ${n} tools registered natively via document.modelContext. A host agent can now compose, theme and arrange this board.`);
+    } else {
+      pill.textContent = `WebMCP · demo mode (${n} tools)`;
+      pill.className = 'pill demo';
+      $('#mode-line').textContent = 'document.modelContext unavailable here — open this page in ChatGPT (in-app browser) or Chrome with #enable-webmcp-testing';
+      log(`Remix ready — no native WebMCP here; open in ChatGPT's in-app browser to expose ${n} tools to an agent.`);
+    }
+    $('#tool-count').textContent = `tools: ${n}`;
+    $('#console-hint').textContent = 'Every action is a tool call — in a WebMCP browser an agent can compose_recipes, add_recipe, set_palette, arrange and restyle this board live.';
+    $('#mcp-pill').title = native
+      ? 'Native WebMCP active: a host agent can call these tools on this page'
+      : 'Fallback mode for plain browsers: page tools work for the human demo; window.__mcp bridges to mcp-server.mjs for MCP hosts.';
+  });
+
+  // Local bridge for the stdio MCP server (mcp-server.mjs) + dev tests. NOT a WebMCP stand-in.
+  window.__mcp = {
+    _tools: registry.map(t => ({ name: t.name, description: t.meta.description, meta: { inputSchema: t.meta.inputSchema } })),
+    _resources: [
+      { uri: 'remix://recipes', name: 'Recipes', meta: { mimeType: 'application/json' }, read: async () => JSON.stringify(sortList([...pantryMatches().map(r => ({ ...r, chef: 'pantry' })), ...agentCards]), null, 2) },
+      { uri: 'remix://pantry', name: 'Pantry', meta: { mimeType: 'application/json' }, read: async () => JSON.stringify(pantry, null, 2) }
+    ],
+    invoke: async (n, a) => { const t = registry.find(x => x.name === n); if (!t) throw new Error('unknown tool ' + n); return t.handler(a || {}); },
+    read: async (u) => { const r = window.__mcp._resources.find(x => x.uri === u); if (!r) throw new Error('unknown resource ' + u); return r.read(); }
+  };
+})();
+</script>
 </body>
 </html>

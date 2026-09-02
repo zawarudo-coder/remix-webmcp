@@ -6,7 +6,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { chromium } from 'playwright';
 import { z } from 'zod';
 
-const APP_URL = process.env.REMIX_URL || 'http://localhost:8765/remix.html';
+const APP_URL = process.env.REMIX_URL || 'http://localhost:8765/';
 const log = (m) => process.stderr.write(`[remix-mcp] ${m}\n`);
 
 // Convert the subset of JSON-schema the app uses -> Zod raw shape.
@@ -38,7 +38,7 @@ async function main() {
   }));
   log(`${meta.tools.length} tools, ${meta.resources.length} resources discovered`);
 
-  const server = new McpServer({ name: 'remix-treasury', version: '1.0.0' });
+  const server = new McpServer({ name: 'remix', version: '1.1.0' });
 
   for (const t of meta.tools) {
     server.registerTool(t.name, { description: t.description, inputSchema: jsonToZod(t.inputSchema) },

@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await page.goto('http://localhost:8765/remix.html', { waitUntil: 'networkidle' });
+  await page.goto('http://localhost:8765/', { waitUntil: 'networkidle' });
   await page.click('#agent-btn'); await page.waitForTimeout(700);
   const audit = await page.evaluate(() => {
     const cs = el => getComputedStyle(el);

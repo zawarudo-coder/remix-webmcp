@@ -1,13 +1,19 @@
 {
-  "name": "webmcp-treasury",
-  "version": "1.0.0",
-  "description": "Web app statique pour le **OpenAI WebMCP Challenge**. Un \"CFO autonome\" pour PME ouest-africaines : dashboard trésorerie (cash, burn, runway, risk score, forecast SVG) qui expose sa propre UI comme **outils + ressources WebMCP** — un agent hôte peut piloter et re-designer l'interface en live.",
-  "main": "app.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
+  "name": "remix-webmcp",
+  "version": "1.1.0",
+  "description": "Remix — Fridge to Feast: a WebMCP hackathon app where a human and an agent compose a live recipe board together. The page registers 7 tools on document.modelContext (native WebMCP) and exposes the same surface to a stdio MCP server bridge.",
+  "license": "MIT",
   "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "serve": "node serve.mjs",
+    "check:visual": "node visual-check.js",
+    "check:mcp": "node mcp-e2e-test.mjs",
+    "check:style": "node style-audit.js",
+    "check:all": "npm run check:visual && npm run check:mcp"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
     "playwright": "^1.62.1"

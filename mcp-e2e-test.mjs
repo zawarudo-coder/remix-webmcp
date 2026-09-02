@@ -48,7 +48,7 @@ function notify(method, params) { send({ jsonrpc: '2.0', method, params }); }
     const { chromium } = await import('playwright');
     const b = await chromium.launch({ args: ['--no-sandbox'] });
     const p = await b.newPage();
-    await p.goto('http://localhost:8765/remix.html', { waitUntil: 'networkidle' });
+    await p.goto('http://localhost:8765/', { waitUntil: 'networkidle' });
     await p.waitForTimeout(300);
     const cards = await p.evaluate(() => document.querySelectorAll('#grid .card').length);
     const accent = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
@@ -57,7 +57,8 @@ function notify(method, params) { send({ jsonrpc: '2.0', method, params }); }
   })();
   console.log('LIVE DOM: cards=' + verify.cards + ' accent=' + verify.accent + ' (note: fresh page, server uses its own instance)');
 
-  const totalOk = tools.length === 5 && r2.result.content[0].text.includes('ok');
+  const expected = ['compose_recipes','add_recipe','set_palette','arrange','restyle','get_board','get_pantry'];
+  const totalOk = expected.every(e => tools.includes(e)) && tools.length === 7 && r2.result.content[0].text.includes('ok');
   console.log(totalOk ? '\nE2E RESULT: PASS ✓' : '\nE2E RESULT: FAIL ✗');
   srv.kill();
   process.exit(totalOk ? 0 : 1);

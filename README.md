@@ -1,51 +1,91 @@
-# Remix — Fridge → Feast (WebMCP hackathon app)
+# Remix — Fridge → Feast
 
-App web statique + vrai **serveur MCP** pour l'OpenAI WebMCP Challenge. Tu listes
-des ingrédients → un agent compose un moodboard de cartes recettes sur un canvas
-libre, et **ré-thème / ré-arrange l'UI en live**. Concept consumer-facing, hors de
-tout projet perso.
+**WebMCP app for the OpenAI WebMCP Challenge.** A human and an agent cook
+together: you list what's in your fridge, and an agent composes, re-themes and
+re-arranges a live recipe board — through **tools it discovers on the page**.
 
-## Le leverage WebMCP
-L'app n'est pas un dashboard passif : elle *publie* sa propre UI comme outils via
-`document.modelContext` au chargement. Un serveur MCP stdio (`mcp-server.mjs`)
-pilote cette instance live dans Chromium — donc n'importe quel hôte agent
-(Claude Desktop, harness d'éval, Hermes) appelle Remix comme des `mcp_*` tools qui
-**mutent le vrai DOM**. L'agent est co-designer, pas spectateur.
+**Live URL:** https://zawarudo-coder.github.io/remix-webmcp/
+*(open it in ChatGPT's in-app browser — WebMCP works there out of the box — or
+in Chrome with `chrome://flags/#enable-webmcp-testing`)*
 
-- **Tools (5)** : `compose_recipes`, `add_recipe`, `set_palette`, `arrange`, `restyle`
-- **Resources (2)** : `remix://recipes`, `remix://pantry`
+## Why WebMCP
 
-## Run
-```bash
-# 1. serve the static app
-cd webmcp-treasury && python -m http.server 8765   # → http://localhost:8765/remix.html
+The app is not a passive dashboard. It **publishes its own UI as tools** via the
+native WebMCP API (`document.modelContext.registerTool`) the moment it loads:
 
-# 2. (optional) connect any MCP host to the live UI
-node mcp-server.mjs        # stdio MCP server driving the headless browser instance
+- `compose_recipes` — build the recipe board from the current pantry (optionally add ingredients first)
+- `add_recipe` — insert a recipe card the agent composed itself ("agent pick")
+- `set_palette` — re-theme the board (warm / cool / bold)
+- `arrange` — re-order by best match, quickest, easiest
+- `restyle` — live-edit any element of the page via selector + style map
+- `get_board` / `get_pantry` — read-only snapshots (marked `readOnlyHint`) so the agent grounds its choices
+
+Each tool **mutates the real DOM**, visibly, on the page both people and agents
+are looking at. Human and agent share one canvas: the human adds ingredients,
+the agent proposes cards, either of them can re-theme the room. That shared,
+visible collaboration loop is the thing that was hard before WebMCP.
+
+## How WebMCP is implemented
+
+`index.html` registers the tools exactly per the
+[WebMCP spec](https://webmachinelearning.github.io/webmcp/):
+
+```js
+await document.modelContext.registerTool({
+  name: 'compose_recipes',
+  description: '…',
+  inputSchema: { type: 'object', properties: { … } },
+  execute: async (input) => { …mutate the DOM…; return { ok: true, … }; },
+  annotations: { readOnlyHint: false }
+});
 ```
-Configurer dans un hôte MCP (ex. Claude Desktop / Hermes `mcp_servers`):
-```yaml
-mcp_servers:
-  remix:
-    command: "node"
-    args: ["/chemin/vers/webmcp-treasury/mcp-server.mjs"]
-    env: { REMIX_URL: "http://localhost:8765/remix.html" }
+
+The page **feature-detects** the native API and never clobbers it — if
+`document.modelContext` is the real browser object (ChatGPT in-app browser,
+Chrome origin trial / flag) the tools are registered natively; otherwise the
+page falls back to a clearly-labelled *demo mode* and still exposes the same
+tool surface on `window.__mcp` so a plain stdio MCP server can drive it.
+
+Matching is tolerant: input like `"tomatoes"`, `"soy sauce"`, `"basil"`,
+`"poivron"` is normalised to canonical ingredients (`tomato`, `soy`, `herb`,
+`pepper`), and pantry staples (oil, salt, water…) never block a match.
+
+## Run locally
+
+```bash
+npm install            # once (playwright + MCP SDK)
+npm run serve          # serves the app on http://localhost:8765/
+# open http://localhost:8765/
+```
+
+### Optional: drive the live UI from any MCP host
+
+`mcp-server.mjs` is a stdio MCP server that opens the page in headless Chromium
+and re-exposes the app's 7 tools + 2 resources (`remix://recipes`,
+`remix://pantry`) as `mcp_*` tools — so Claude Desktop, an eval harness or
+Hermes can call Remix like any MCP server and see the real UI change.
+
+```bash
+node mcp-server.mjs    # env REMIX_URL overrides the app URL if needed
 ```
 
 ## Verify
+
 ```bash
-node visual-check.js     # headless render: 9 cards, 3-col grid, 0 console errors, no overflowX
-node mcp-e2e-test.mjs    # MCP JSON-RPC over stdio: discover 5 tools, drive UI, read resource → PASS
+npm run check:all      # headless render + MCP JSON-RPC end-to-end
 ```
 
-## Design (skill-driven)
-Surface *Operate/Explore* (pas hero+3 cartes). Papier chaud `#faf6f0`, encre
-`#2b2520`, accent tomate `#e2532b` + herb `#5b8c3e`, headings **Fraunces** (serif),
-whisper-borders, multi-layer shadows. Responsive auto-fill grid.
+- `visual-check.js` — headless render: cards present, no horizontal overflow, no console errors, screenshot
+- `mcp-e2e-test.mjs` — MCP JSON-RPC over stdio: discovers tools, composes, adds an agent recipe, re-themes, reads a resource
+- `style-audit.js` — design tokens audit (Fraunces headings, palette, grid)
 
 ## Files
-- `remix.html` — app (UI + WebMCP surface)
+
+- `index.html` — the whole app (UI + native WebMCP registration + local bridge)
 - `mcp-server.mjs` — MCP stdio server driving the live UI
-- `visual-check.js` — render verification (Playwright)
-- `mcp-e2e-test.mjs` — MCP JSON-RPC end-to-end test
-- `style-audit.js` — typed/color/font audit
+- `visual-check.js`, `mcp-e2e-test.mjs`, `style-audit.js` — verification scripts
+- `remix-shot.png` — screenshot from `visual-check.js`
+
+## License
+
+MIT — see [LICENSE](LICENSE).
